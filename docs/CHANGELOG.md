@@ -22,5 +22,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Docs versions follow 
 ### Fixed
 - TM-DOC-003 was cut off inside the `BackupSettings` code block; `Balance Rules` promised in the title are now defined.
 
+### Review decisions (2026-11-27)
+- **OD-01:** Loans are **linked** to cash — Net Balance now includes loan cash movements (TM-DOC-003 §5.1, worked example updated).
+- **OD-03:** Local database = **SQLite**.
+- **OD-08:** Loan repayment & settle are **in** v1.0 scope.
+- **OD-06:** **React Native CLI (bare)**, not Expo.
+- **OD-11 (new):** Settle = fully repaid; write-off deferred.
+- **Approved as drafted:** OD-02 (Google Sign-In), OD-04 (৳ single currency), OD-05 (default list + custom categories), OD-07 (Android first), OD-09 (app lock deferred), OD-10 (import default = merge). All Open Decisions are now closed.
+- Added category rules (TM-DOC-003 §3.1), `getCategorySuggestions` (TM-DOC-004) and test T24.
+- TM-DOC-004: acceptance cases extended to T1–T23 (loan ↔ Net Balance).
+
 ### Notes
 - All defaults marked "proposed" are subject to owner review (see TM-DOC-001 §10).

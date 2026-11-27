@@ -46,7 +46,7 @@ Each requirement has an ID. Later documents and tests must reference these IDs.
 | **FR-04** | **Filter transactions** by date range, type, category/source, amount (exact, min, max, or range), and text. | Must |
 | **FR-05** | **Create loans** (lent / borrowed) with a unique ID per record; same-named people stay distinct. | Must |
 | **FR-06** | **Add more money to an existing loan** via its unique ID; amounts accumulate and history is kept. | Must |
-| **FR-07** | **Record loan repayments** and **settle** loans. *(Added in this draft for completeness — confirm in review, see OD-08.)* | Must |
+| **FR-07** | **Record loan repayments** and **settle** loans. *(Confirmed in review — OD-08.)* | Must |
 | **FR-08** | **Dashboard:** Net Balance, Paona (lent), Dena (borrowed), monthly income/expense, recent transactions with **See More**. | Must |
 | **FR-09** | **Firebase backup & restore** with scope (All / Income / Expense / Loans), sync mode (Manual / On Change / Daily), and network policy (Wi-Fi Only / Any Internet). | Must |
 | **FR-10** | **JSON Export / Import** of scoped data, with validation and merge/replace modes. | Must |
@@ -89,7 +89,7 @@ Each requirement has an ID. Later documents and tests must reference these IDs.
 ## 9. Glossary
 | Term | Meaning |
 | :--- | :--- |
-| **Net Balance** | Cash in hand = total income − total expense (see TM-DOC-003 §5). |
+| **Net Balance** | Cash in hand = income − expense **± loan cash movements** (lending reduces it, borrowing increases it; see TM-DOC-003 §5). |
 | **Paona** (পাওনা) | Total outstanding money **lent** to others (receivable). |
 | **Dena** (দেনা) | Total outstanding money **borrowed** from others (payable). |
 | **Scope** | Which data a backup/export covers: `all`, `income`, `expense`, `loans`. |
@@ -101,16 +101,17 @@ Each item has a **proposed default** used throughout this draft. Change the defa
 
 | ID | Question | Proposed default in v0.1 | Affects |
 | :--- | :--- | :--- | :--- |
-| **OD-01** | Do loans change Net Balance (e.g., lending ৳500 reduces cash)? | **No.** Net Balance = income − expense only. Loans are tracked separately in Paona/Dena. | 003 §5, 004 |
-| **OD-02** | Firebase sign-in method? | Google Sign-In (recoverable across devices). Required only for cloud backup/restore. | 002, 004, 006 |
-| **OD-03** | Local database? | SQLite via a repository interface (swappable). | 002, 003 |
-| **OD-04** | Currency handling? | Single currency, BDT (৳) symbol, 2 decimal places. | 003 |
-| **OD-05** | Categories: fixed or user-defined? | Default suggestion list + user may type a custom value. | 003, 005 |
-| **OD-06** | RN CLI or Expo? | React Native CLI (bare) — simplest for native Firebase/background tasks. | 006 |
-| **OD-07** | Platforms for v1.0? | Android first; iOS after v1.0. | 006 |
-| **OD-08** | Include loan repayments in v1.0? | Yes (FR-07). | 003, 004, 005 |
-| **OD-09** | App lock (PIN/biometric)? | Deferred (post-v1.0). | 002 |
-| **OD-10** | Default import mode? | `merge` (newer `updatedAt` wins). | 003, 004 |
+| **OD-01** | Do loans change Net Balance (e.g., lending ৳500 reduces cash)? | ✅ **Decided (2026-11-27): Yes — linked.** Lending/repaying-out reduces cash; borrowing/repayment-received increases cash. Derived from loan entries (no extra records). | 003 §5, 004, 005 |
+| **OD-02** | Firebase sign-in method? | ✅ **Decided (2026-11-27):** Google Sign-In (recoverable across devices). Required only for cloud backup/restore. | 002, 004, 006 |
+| **OD-03** | Local database? | ✅ **Decided (2026-11-27): SQLite** via a repository interface (swappable). | 002, 003 |
+| **OD-04** | Currency handling? | ✅ **Decided (2026-11-27):** Single currency, BDT (৳) symbol, 2 decimal places. | 003 |
+| **OD-05** | Categories: fixed or user-defined? | ✅ **Decided (2026-11-27):** Default suggestion list + user may type a custom value. | 003, 005 |
+| **OD-06** | RN CLI or Expo? | ✅ **Decided (2026-11-27): React Native CLI (bare)** — simplest for native Firebase/background tasks. | 006 |
+| **OD-07** | Platforms for v1.0? | ✅ **Decided (2026-11-27):** Android first; iOS after v1.0. | 006 |
+| **OD-08** | Include loan repayments in v1.0? | ✅ **Decided (2026-11-27): Yes** (FR-07). | 003, 004, 005 |
+| **OD-09** | App lock (PIN/biometric)? | ✅ **Decided (2026-11-27):** Deferred (post-v1.0). | 002 |
+| **OD-10** | Default import mode? | ✅ **Decided (2026-11-27):** `merge` (newer `updatedAt` wins). | 003, 004 |
+| **OD-11** | What if a lender forgives (writes off) the remaining loan balance? | ✅ **Decided (2026-11-27):** **Settle = fully repaid** (cash moves). A separate "write-off" (no cash movement) is deferred post-v1.0. | 003, 004, 005 |
 
 ## 11. Document Map
 | Doc | Purpose |
@@ -123,6 +124,6 @@ Each item has a **proposed default** used throughout this draft. Change the defa
 | TM-DOC-006 | Development & operations runbook |
 
 ## 12. Definition of "Ready for Development" (v1.0 Gate)
-- [ ] All Open Decisions (OD-01…OD-10) are resolved and reflected in docs.
+- [x] All Open Decisions (OD-01…OD-11) are resolved and reflected in docs. *(All decided 2026-11-27.)*
 - [ ] Every FR/NFR is traceable to at least one contract in TM-DOC-004 and one test case.
 - [ ] All six docs and README/CHANGELOG are at v1.0 with status "Approved".

@@ -83,6 +83,12 @@ getDashboardSummary(now?: Date): Promise<DashboardSummary>
 ```
 - **Behavior:** Computes Net Balance, Paona, Dena, current-month income/expense, and latest 10 transactions per TM-DOC-003 §5.
 
+### `getCategorySuggestions(type)`  *(OD-05)*
+```ts
+getCategorySuggestions(type: TransactionType): Promise<string[]>
+```
+- **Behavior:** Returns default suggestions plus previously used values for that `type`, de-duplicated case-insensitively, most-used first (TM-DOC-003 §3.1). Also used to normalize a typed value to an existing spelling before save.
+
 ---
 
 ## 2. Loan Service Contract (Unique ID & Accumulation)  *(FR-05 – FR-07)*
@@ -132,8 +138,8 @@ settleLoan(id: string): Promise<Loan>
 - **Errors:** `NotFoundError`.
 
 ### `deleteLoanEntry(loanId, entryId)` / `deleteLoan(id)`  *(new)*
-- `deleteLoanEntry`: removes one entry to fix a mistake, recomputes `amount`/`status`. The `initial` entry **cannot** be deleted (delete the loan instead). Rejected with `ValidationError` if the result would make the balance negative.
-- `deleteLoan`: removes the loan and all its entries (UI must confirm).
+- `deleteLoanEntry`: removes one entry to fix a mistake, recomputes `amount`/`status`; the entry's cash effect on Net Balance is reversed. The `initial` entry **cannot** be deleted (delete the loan instead). Rejected with `ValidationError` if the result would make the balance negative.
+- `deleteLoan`: removes the loan and all its entries (UI must confirm). **Net Balance changes** because the loan's cash movements are reversed (TM-DOC-003 §5.1); the confirm dialog must say so.
 - **Errors:** `NotFoundError`.
 
 ### `getLoan(id)` / `listLoans(filter?)`
@@ -203,7 +209,7 @@ importBackupFile(fileContent: string, mode?: 'merge' | 'replace'): Promise<Impor
 ---
 
 ## 5. Acceptance Cases (Given / When / Then)
-These become the minimum automated test set.
+These become the minimum automated test set (T1–T24).
 
 | # | Given | When | Then |
 | :-- | :--- | :--- | :--- |
@@ -224,11 +230,18 @@ These become the minimum automated test set.
 | T15 | Payload with existing ids, older `updatedAt` | `importBackupFile(..., 'merge')` | Existing newer records kept; `skipped` counted |
 | T16 | `on_change`, 5 edits in 10 s | wait 30 s | Exactly **one** backup runs |
 | T17 | Edit fails validation mid-way | `updateTransaction` | DB unchanged (atomic) |
+| T18 | Net Balance 20,000 | `createLoan({direction:'lent', amount:5000})` | Net Balance 15,000; Paona 5,000 |
+| T19 | Lent loan balance 5,000 | `recordLoanRepayment(id, 2000)` | Net Balance +2,000; Paona 3,000 |
+| T20 | `createLoan({direction:'borrowed', amount:3000})` | then `recordLoanRepayment(id, 1000)` | Net Balance +3,000 then −1,000; Dena 2,000 |
+| T21 | Lent loan of 5,000 exists | `deleteLoan(id)` | Net Balance +5,000 (reversed); Paona 0 |
+| T22 | Loan with a `repayment` entry | `settleLoan(id)` | Remaining balance moves cash as a repayment; `status='settled'` |
+| T23 | Loan activity only (no income/expense) | `getDashboardSummary` | `monthIncome`/`monthExpense` unchanged by loans |
+| T24 | Existing category `Food` | `createTransaction({categoryOrSource:'  food '})` | Stored as `Food` (no duplicate category) |
 
 ## 6. Requirement Traceability
 | Requirement | Contracts |
 | :--- | :--- |
-| FR-01 | `createTransaction` |
+| FR-01 | `createTransaction`, `getCategorySuggestions` |
 | FR-02 | `updateTransaction`, `getTransaction` |
 | FR-03 | `deleteTransaction` |
 | FR-04 | `listTransactions`, `filterTransactions` |

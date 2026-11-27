@@ -25,8 +25,8 @@ Tmoney is a personal finance, daily expense, and loan-tracking mobile applicatio
 **Suggested reading order:** 001 → 003 → 004 → 002 → 006 → 005.
 
 ## Before v1.0 (Review Checklist)
-- [ ] Decide all **Open Decisions OD-01 … OD-10** in TM-DOC-001 §10.
-- [ ] Confirm the additions made in this draft: loan **repayments** (FR-07), `restoreFromFirebase`, `deleteLoan`/`deleteLoanEntry`, minor-unit money handling, SQLite storage.
+- [x] Decide all **Open Decisions OD-01 … OD-11** in TM-DOC-001 §10 *(done 2026-11-27)*.
+- [ ] Confirm the remaining additions made in this draft: `restoreFromFirebase`, `deleteLoan`/`deleteLoanEntry`, minor-unit money handling. *(Loan repayments and SQLite already confirmed.)*
 - [ ] Check that every FR/NFR maps to contracts (TM-DOC-004 §6) and tests (§5).
 - [ ] Update version/status headers to **1.0 / Approved** and record it in `CHANGELOG.md`.
 

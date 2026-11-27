@@ -184,6 +184,19 @@ export interface DashboardSummary {
 
 Validation returns **all** field errors at once (`ValidationError.fields`), not just the first.
 
+### 3.1 Categories & Sources (OD-05, decided)
+Users pick a **suggestion** or **type their own** value for `categoryOrSource`.
+
+| Type | Default suggestions |
+| :--- | :--- |
+| `expense` | Food, Transport, Bills, Shopping, Health, Education, Rent, Other |
+| `income` | Salary, Business, Gift, Other |
+
+- **Suggestion list** = default list for the type ∪ distinct values already used in saved transactions of that type, ordered by usage count (most used first).
+- **Normalization:** trim and collapse repeated spaces. Matching is **case-insensitive**: if the typed value equals an existing one ignoring case (e.g., `food` vs `Food`), the existing spelling is reused so the same category never splits in two.
+- Filtering by category (`categoriesOrSources`) is case-insensitive.
+- There is no separate category table in v1.0; categories live on the transactions themselves. A category manager (rename/merge/delete) is a possible later feature.
+
 ## 4. Money Handling (NFR-04)
 - Floating-point arithmetic is **forbidden** for sums. Convert with `toMinor(amount) = Math.round(amount * 100)` and back with `fromMinor(minor) = minor / 100`.
 - Inputs with more than 2 decimals are rejected (not rounded silently).
@@ -193,13 +206,28 @@ Validation returns **all** field errors at once (`ValidationError.fields`), not 
 ## 5. Balance Rules (Single Source of Truth)
 Totals are **always derived** from stored records. They are recomputed (or re-queried) after any create/update/delete.
 
-### 5.1 Net Balance (cash in hand)
+### 5.1 Net Balance (cash in hand) — loans are linked (OD-01, decided)
 ```
-netBalance = Σ amount (type = income) − Σ amount (type = expense)
+netBalance =  Σ income
+            − Σ expense
+            − Σ lent.entries(initial, add)        // cash given out
+            + Σ lent.entries(repayment)           // cash received back
+            + Σ borrowed.entries(initial, add)    // cash received
+            − Σ borrowed.entries(repayment)       // cash paid back
 ```
-- Covers **all time**, independent of filters, backup scope, or loan status.
+| Loan event | Direction | Effect on Net Balance |
+| :--- | :--- | :--- |
+| `initial` / `add` | lent | **decreases** (money left your hand) |
+| `repayment` | lent | **increases** (money came back) |
+| `initial` / `add` | borrowed | **increases** (money came to your hand) |
+| `repayment` | borrowed | **decreases** (you paid back) |
+
+- Computed purely from `entries` — **no extra transaction records** are created for loans (so there is no double counting and nothing to keep in sync).
+- Covers **all time**, independent of filters, backup scope, or loan status (settled loans still count).
 - May be negative; it is shown (e.g., in red), never blocked.
-- *Loans do not affect Net Balance in v0.1* (OD-01).
+- Deleting a loan entry or a whole loan **reverses its cash effect** (the UI warns before confirming).
+- Monthly income/expense (§5.5) count **only** income/expense transactions, not loan movements.
+- *Settle* is treated as a full repayment (OD-11), so it moves cash.
 
 ### 5.2 Paona (lent)
 ```
@@ -232,11 +260,15 @@ Editing an entry's `timestamp` moves it between months automatically.
 | :-- | :--- | :--- | :--- | :--- |
 | 1 | Income ৳ 20,000 (salary) | 20,000 | 0 | 0 |
 | 2 | Expense ৳ 3,500 (grocery) | 16,500 | 0 | 0 |
-| 3 | Loan **lent** ৳ 5,000 to Rahim | 16,500 | 5,000 | 0 |
-| 4 | Add ৳ 1,000 to Rahim's loan (by ID) | 16,500 | 6,000 | 0 |
-| 5 | Rahim repays ৳ 2,000 | 16,500 | 4,000 | 0 |
-| 6 | Edit #2 amount to ৳ 4,000 (old entry) | 16,000 | 4,000 | 0 |
-| 7 | Delete #1 | −4,000 | 4,000 | 0 |
+| 3 | Loan **lent** ৳ 5,000 to Rahim | 11,500 | 5,000 | 0 |
+| 4 | Add ৳ 1,000 to Rahim's loan (by ID) | 10,500 | 6,000 | 0 |
+| 5 | Rahim repays ৳ 2,000 | 12,500 | 4,000 | 0 |
+| 6 | Edit #2 amount to ৳ 4,000 (old entry) | 12,000 | 4,000 | 0 |
+| 7 | Delete #1 (the ৳ 20,000 income) | −8,000 | 4,000 | 0 |
+| 8 | Loan **borrowed** ৳ 3,000 from Karim | −5,000 | 4,000 | 3,000 |
+| 9 | You repay Karim ৳ 1,000 | −6,000 | 4,000 | 2,000 |
+
+*Check for row 9:* `0 − 4,000 − 6,000 + 2,000 + 3,000 − 1,000 = −6,000` ✓
 
 ## 6. Identity Rules for Loans
 - Two loans with the same `personName` are **distinct** unless the user explicitly adds to one by `id`.

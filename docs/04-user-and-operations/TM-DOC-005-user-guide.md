@@ -21,7 +21,7 @@
 ## 2. Adding Income or Expense
 1. Open **Daily** (or **Income**) and tap **Add**.
 2. Choose **Income** or **Expense**.
-3. Enter the **amount** (more than 0, up to 2 decimals) and **category/source**.
+3. Enter the **amount** (more than 0, up to 2 decimals) and **category/source**. Pick a suggestion or type your own — categories you used before appear in the suggestions.
 4. Optionally add **who** (counterparty), **reason**, and **note**.
 5. Date & time are filled automatically. Tap them to change — you can pick a **past date** to record something you forgot.
 6. Tap **Save**. Your balance updates immediately.
@@ -29,13 +29,13 @@
 ## 3. Understanding the Home Dashboard
 | Item | Meaning |
 | :--- | :--- |
-| **Net Balance** | Your cash in hand = all income − all expenses. Can be negative. |
+| **Net Balance** | Your cash in hand = income − expenses, adjusted for loans (money you lend reduces it; money you borrow increases it). Can be negative. |
 | **Paona** | Money you have **lent** and not yet received back. |
 | **Dena** | Money you have **borrowed** and not yet paid back. |
 | **This month** | Income and expense totals for the current calendar month. |
 | **Recent** | Your latest 10 entries. Tap **See More** for the full history. |
 
-> Loans are tracked separately and do not change Net Balance.
+> Loans **do** change Net Balance: lending ৳5,000 lowers it by ৳5,000, and when the person pays back it goes up again. Monthly income/expense totals show only your income and expense entries, not loans.
 
 ## 4. Editing or Deleting Old Entries
 1. Open **Home** (tap **See More** for full history), **Daily**, or **Income**.
@@ -67,7 +67,8 @@ Open that person's loan (check the name, label, and ID) and tap **Add More (+)**
 
 ### 6.4 Repayments and Settling
 - Tap **Record Repayment** to reduce the balance. You cannot repay more than the balance.
-- When the balance reaches 0, the loan is marked **Settled**. Use **Settle** to close the remaining balance in one step.
+- When the balance reaches 0, the loan is marked **Settled**. Use **Settle** to close the remaining balance in one step — it counts as the full remaining amount being paid/received, so Net Balance changes accordingly.
+- Deleting a loan (or one of its entries) also reverses its effect on Net Balance.
 - If you add more money to a settled loan, it becomes **Open** again.
 
 ## 7. Backing Up & Exporting/Importing Data
