@@ -2,128 +2,166 @@
 
 ## Document Metadata
 | Attribute | Value |
-| :--- | :--- |
-| **Project** | Tmoney App |
-| **Doc ID** | TM-DOC-001 |
-| **Doc Title** | Project Foundation |
-| **Version** | 0.1 |
-| **Prepared For** | Tmoney |
-| **Status** | Draft — pending owner review for v1.0 |
-| **Initial Market** | Personal |
-| **Last Updated** | 2026-11-27 |
-| **Related Docs** | TM-DOC-002, TM-DOC-003, TM-DOC-004, TM-DOC-005, TM-DOC-006 |
+|---|---|
+| Project | Tmoney App |
+| Doc ID | TM-DOC-001 |
+| Version | 1.0 |
+| Status | Approved for v1.0 implementation |
+| Last Updated | 2026-11-27 |
+| Platform | Android first; iOS is post-v1.0 |
+| Related Docs | TM-DOC-002 through TM-DOC-006 |
 
-> **Documentation Status:** v0.1 is a complete *draft* set. It is intended to be reviewed, corrected, and promoted to **v1.0** before development starts. Items that need an owner decision are listed in **Section 10 (Open Decisions)**.
+> This is the approved v1.0 product baseline. Implementation must follow these requirements and the linked technical contracts. A behavior change requires a documented decision and a versioned change.
 
 ---
 
 ## 1. Project Overview
-Tmoney is a daily personal finance, expense, and loan-tracking mobile application. It helps a user record, edit, filter, back up, and monitor everyday income, expenses, personal loans, and cash balance reliably — even without internet.
+Tmoney is an offline-first personal money tracking app. It has two deliberately separate main features:
 
-## 2. Goals & Non-Goals
+1. **Feature 1 — Money Received Tracking:** records where money was received from and shows the total amount received. It does not calculate or change Net Balance.
+2. **Feature 2 — Cash Flow & Expense Management:** records money added to available cash, expenses, loans given/received, and repayments. Net Balance is calculated only from Feature 2 records.
 
+Feature 2 contains the **Daily Expense Planning & Analysis** sub-feature, including editable daily/time-slot estimates, actual expense comparison, and spending trends. Firebase is optional cloud backup; core app use is local and offline.
+
+## 2. Goals and Non-Goals
 ### 2.1 Goals
-- G1: Make recording a transaction take **under 10 seconds**.
-- G2: Never lose data: every confirmed save is durable on the device; cloud backup is an additional safety net.
-- G3: Allow **any** historical entry to be corrected and have all totals recalculate correctly.
-- G4: Keep people with the same name distinct in loans, using unique IDs.
-- G5: Give the user full control over *what*, *when*, and *over which network* data is backed up.
+- Record a normal money entry quickly and reliably.
+- Keep Feature 1's received-money total independent from Feature 2's cash balance.
+- Calculate Feature 2 Net Balance accurately from cash movements and loan entries.
+- Help users plan daily spending and understand whether spending is increasing or decreasing.
+- Prevent duplicate daily estimate records when an estimate is updated.
+- Allow independent Feature 1 and Feature 2 backup/restore, plus an all-features option.
+- Support reusable dropdown options and custom values.
+- Preserve local data if cloud backup fails.
 
 ### 2.2 Non-Goals (v1.0)
-See Section 8 (Out of Scope).
+- Multi-user accounts/shared ledgers, multi-currency conversion, bank/SMS import, receipt scanning, recurring transactions, investment tracking, budgets beyond daily estimates, real-time multi-device synchronization, and automatic financial advice.
+- PIN/biometric app lock (post-v1.0).
+- Separate Morning/Afternoon/Night spending transactions or time-based alarms; the three slots are estimate/comparison buckets, while expenses remain individual entries.
 
-## 3. Target Audience
-Individual users who want a dependable, flexible tool to track daily cash flow, expenses, loans, and backups for personal financial management. Single user per installation.
+## 3. Target User and Platform
+One individual user per app installation. Android is the first supported platform. The app remains usable without signing in; Google Sign-In is required only for Firebase cloud backup/restore.
 
 ## 4. Functional Requirements
-Each requirement has an ID. Later documents and tests must reference these IDs.
-
 | ID | Requirement | Priority |
-| :--- | :--- | :--- |
-| **FR-01** | **Add income/expense** with amount, category/source, counterparty (optional), reason (optional), note (optional), and date-time (auto-filled, editable, backdating allowed). | Must |
-| **FR-02** | **Edit any transaction** regardless of age; balances and summaries recalculate automatically. | Must |
-| **FR-03** | **Delete any transaction** (with confirmation); balances and summaries recalculate automatically. | Must |
-| **FR-04** | **Filter transactions** by date range, type, category/source, amount (exact, min, max, or range), and text. | Must |
-| **FR-05** | **Create loans** (lent / borrowed) with a unique ID per record; same-named people stay distinct. | Must |
-| **FR-06** | **Add more money to an existing loan** via its unique ID; amounts accumulate and history is kept. | Must |
-| **FR-07** | **Record loan repayments** and **settle** loans. *(Confirmed in review — OD-08.)* | Must |
-| **FR-08** | **Dashboard:** Net Balance, Paona (lent), Dena (borrowed), monthly income/expense, recent transactions with **See More**. | Must |
-| **FR-09** | **Firebase backup & restore** with scope (All / Income / Expense / Loans), sync mode (Manual / On Change / Daily), and network policy (Wi-Fi Only / Any Internet). | Must |
-| **FR-10** | **JSON Export / Import** of scoped data, with validation and merge/replace modes. | Must |
-| **FR-11** | **Offline-first:** every feature except cloud backup/restore works with no internet. | Must |
+|---|---|---|
+| FR-01 | Feature 1: record a received-money entry with source, positive amount, date/time, and optional note. | Must |
+| FR-02 | Feature 1: show Total Received as the sum of Feature 1 records only. Never include it in Net Balance. | Must |
+| FR-03 | Feature 1: edit/delete an existing received-money entry; deletion requires confirmation; total recalculates. | Must |
+| FR-04 | Feature 2: record Add Money and Expense cash movements; each movement has unique ID, amount, category/type, date/time, and optional details. | Must |
+| FR-05 | Feature 2: create Lent/Borrowed loans with unique IDs; same-named people remain separate unless the user explicitly selects a loan ID. | Must |
+| FR-06 | Add more money to a selected loan by ID and preserve entry history. | Must |
+| FR-07 | Record loan repayments; prevent repayment above outstanding balance; mark fully repaid loans Settled. | Must |
+| FR-08 | Calculate Feature 2 Net Balance, Paona, Dena, monthly cash additions/expenses, and recent Feature 2 activity. Feature 1 data is excluded. | Must |
+| FR-09 | Daily planning: allow estimates for Morning, Afternoon, and Night; calculate Daily Estimate as the sum of the three slots. A slot estimate can be changed only on its own local calendar day. | Must |
+| FR-10 | Daily planning: one estimate record per date and slot; updating it must update the existing record, never create a duplicate. | Must |
+| FR-11 | Record actual expenses independently from estimates, assign each expense to a time slot, and compare actual versus estimate by slot and day. | Must |
+| FR-12 | Show whether daily spending is under, on, or over estimate; compare actual daily spending with previous days and show trend/average. | Must |
+| FR-13 | Provide dropdowns for suitable fields (sources, cash categories/types, expense categories, time slots); allow custom options and search where useful. | Must |
+| FR-14 | Backup/restore Feature 1 and Feature 2 independently, or both together. Daily planning data belongs to Feature 2 backup. | Must |
+| FR-15 | JSON export/import by the same feature scopes, with validation, preview, merge/replace, safety snapshot, and atomic import. | Must |
+| FR-16 | Offline-first: all local features work without internet; only cloud backup/restore needs connectivity. | Must |
+| FR-17 | Filter and search historical records by date, type/category/source, amount, and text. | Must |
 
-## 5. Non-Functional Requirements
+## 5. Core Business Rules and Limitations
+### 5.1 Strict separation of the two features
+- Feature 1 stores `MoneyReceivedRecord` records and displays `Total Received = sum(all Feature 1 received amounts)`.
+- Feature 1 never creates a Feature 2 cash movement and never changes Feature 2 Net Balance.
+- Feature 2 `Add Money` is a separate explicit cash movement that increases Net Balance.
+- The app must not automatically copy or link a Feature 1 record to Feature 2. If the user intentionally records the same real-world receipt in both features, the UI should explain that the two entries serve different purposes and that only the Feature 2 entry affects Net Balance.
+- Unique IDs prevent the same database row from being duplicated; they cannot infer that two manually entered records represent the same real-world event.
 
+### 5.2 Feature 2 Net Balance
+`Net Balance = Add Money − Expenses − Lent initial/add + Lent repayments + Borrowed initial/add − Borrowed repayments`.
+Feature 1 Money Received records and all estimates are excluded.
+
+### 5.3 Daily estimates
+- v1.0 uses three slots: `morning`, `afternoon`, `night`.
+- Each slot is optional. The daily estimate is the sum of the slots that have an estimate; an unset slot is not silently treated as a user-entered zero.
+- Unique key: `(localDate, timeSlot)`. Updating an existing slot estimate performs an update/upsert against that key; it does not insert another active record.
+- Estimate amount must be zero or greater, with at most two decimal places. Negative estimates are invalid.
+- Estimates can be created or edited only while the device's current local date equals the estimate's `localDate`. At local midnight the previous day's estimates become read-only.
+- Actual expenses remain separate records and can be edited/deleted under the normal transaction rules, including historical corrections.
+- Each expense has one time slot for comparison. The slot is selected from a dropdown; the UI may suggest a slot from local time, but the user can choose another.
+- Slot comparison: actual expenses assigned to that slot versus that slot's estimate. Daily comparison: sum of actual expenses versus sum of set slot estimates.
+- If no estimate exists for a slot/day, show “No estimate” rather than claiming under/over budget.
+- A device clock/time-zone change can affect local-day interpretation. The app must warn when a material clock/time-zone change is detected; it must not silently unlock a prior day estimate. Strong tamper-proof time enforcement is out of scope for an offline personal app.
+- v1.0 does not keep a full history of every estimate edit; it keeps the latest active estimate and `createdAt`/`updatedAt`.
+
+### 5.4 Dropdowns and custom options
+- Dropdowns are used where values come from a controlled/reusable set: received-money source, Feature 2 cash movement type, expense category, loan direction, and daily time slot.
+- A dropdown may support search and an “Other / Add custom” path. Free-text fields such as note/reason remain text inputs.
+- Default options are suggestions, not a restriction. Users can add custom options.
+- Options used by historical records must not be hard-deleted; they may be archived/hidden from new-entry suggestions. Existing records retain their saved label.
+- Matching is case-insensitive after trimming/collapsing spaces to avoid near-duplicate labels.
+
+### 5.5 Data integrity
+- All record IDs are immutable UUID v4 values.
+- Amounts are positive for cash movements and loan entries; estimate amounts may be zero. All money is stored in integer minor units (paisa).
+- Saves and imports are atomic. A failed operation writes nothing.
+- Deletes require confirmation. Deleting a loan or loan entry reverses the corresponding cash effect and must explain this before confirmation.
+- Derived totals are never manually edited or stored as authoritative values.
+
+## 6. Non-Functional Requirements
 | ID | Category | Requirement |
-| :--- | :--- | :--- |
-| **NFR-01** | Performance | App cold start to interactive Home: ≤ 2 s on a mid-range Android device with 10,000 transactions. |
-| **NFR-02** | Performance | Filtering/searching 10,000 transactions: ≤ 300 ms. List scrolling stays smooth (virtualized lists). |
-| **NFR-03** | Durability | A save is reported successful only **after** it is committed to local storage (atomic DB transaction). |
-| **NFR-04** | Accuracy | No floating-point money errors. Amounts are handled as integer minor units internally (see TM-DOC-003 §4). |
-| **NFR-05** | Security | Cloud data is stored per authenticated user; access is enforced by Firebase Security Rules; no secrets committed to git. |
-| **NFR-06** | Reliability | Backup failures never corrupt or block local data; failures are surfaced to the user with a retry action. |
-| **NFR-07** | Traceability | Every transaction, loan, and loan entry has a unique ID; created/updated timestamps are always maintained. |
-| **NFR-08** | Maintainability | Strict TypeScript, domain logic as pure functions with unit tests, structured version control (see TM-DOC-006). |
-| **NFR-09** | Compatibility | Android first (minimum API level to be fixed at project init); iOS later (see OD-07). |
+|---|---|---|
+| NFR-01 | Performance | Home screen interactive within 2 seconds on a defined mid-range Android test device with 10,000 Feature 2 records. |
+| NFR-02 | Performance | Common filters/search over 10,000 records complete within 300 ms under the defined test profile. |
+| NFR-03 | Durability | Report save success only after an atomic local SQLite commit. |
+| NFR-04 | Accuracy | Use integer minor units for all money arithmetic; reject more than two decimal places. |
+| NFR-05 | Security | Firebase data is scoped to authenticated UID; secrets are not committed to source control. |
+| NFR-06 | Reliability | Backup/restore failures never corrupt local data; show actionable failure and retry status. |
+| NFR-07 | Integrity | Enforce unique IDs and `(localDate,timeSlot)` estimate uniqueness in application and database. |
+| NFR-08 | Maintainability | Strict TypeScript, pure domain functions, migrations, tests, version control. |
+| NFR-09 | Compatibility | Android first; iOS after v1.0. |
 
-## 6. Tech Stack
-- **Mobile Frontend:** React Native (TypeScript, `strict` mode)
-- **Local Storage:** SQLite (proposed — see OD-03)
-- **Backend & Cloud Services:** Firebase (Authentication + Cloud Storage for backup files + Security Rules)
-- **Engineering & Quality Standards:** High performance, reliability, durability, data security, clear traceability via unique IDs, and structured version control.
+## 7. Approved Technology Decisions
+- React Native CLI (bare) + TypeScript strict mode.
+- SQLite local database behind repository interfaces.
+- Firebase Authentication (Google Sign-In) and Cloud Storage for optional backups.
+- Single currency BDT (৳), two decimal places.
+- Android first; iOS post-v1.0.
+- Device local date defines daily estimate day boundaries; timestamps are stored as UTC ISO-8601.
+- Cloud backup is a snapshot, not real-time multi-device synchronization.
 
-## 7. Assumptions & Constraints
-- A1: One user, one device is the primary case. Restoring onto a new device is done via Firebase restore or JSON import.
-- A2: Single currency per installation. Default display currency: BDT (৳). No conversion (see OD-04).
-- A3: The device clock/time zone is the source of "now" and of day/month boundaries.
-- A4: Cloud backup is a **snapshot** mechanism, not a real-time multi-device sync engine.
-- A5: The app must remain fully usable if the user never signs in.
-
-## 8. Out of Scope (For Initial Release)
-- Multi-user shared workspaces or role-based team accounts.
-- Complex multi-currency exchange engines or heavy third-party accounting reports.
-- Real-time multi-device conflict-free sync.
-- Bank/SMS auto-import, receipt scanning, recurring/scheduled transactions, budgets.
-- Low-level schema and service signatures (defined in `TM-DOC-003` and `TM-DOC-004`).
+## 8. Out of Scope
+Multi-user collaboration, multi-currency conversion, real-time multi-device sync, bank/SMS auto-import, receipt OCR, recurring entries, full budget planner, automatic bank reconciliation, PIN/biometric lock, and estimate edit audit history.
 
 ## 9. Glossary
 | Term | Meaning |
-| :--- | :--- |
-| **Net Balance** | Cash in hand = income − expense **± loan cash movements** (lending reduces it, borrowing increases it; see TM-DOC-003 §5). |
-| **Paona** (পাওনা) | Total outstanding money **lent** to others (receivable). |
-| **Dena** (দেনা) | Total outstanding money **borrowed** from others (payable). |
-| **Scope** | Which data a backup/export covers: `all`, `income`, `expense`, `loans`. |
-| **Sync mode** | When backup runs: `manual`, `on_change`, `daily`. |
-| **Minor unit** | Smallest currency unit (poisha); 1 ৳ = 100 minor units. |
+|---|---|
+| Total Received | Sum of Feature 1 Money Received records only. |
+| Net Balance | Feature 2 cash position calculated from Add Money, expenses and loan cash movements only. |
+| Paona | Outstanding amount lent to others. |
+| Dena | Outstanding amount borrowed from others. |
+| Estimate | Planned spending amount; not a cash movement. |
+| Actual Expense | Real expense entry; reduces Net Balance. |
+| Time Slot | Morning, Afternoon, or Night bucket for daily estimate/comparison. |
+| Feature Scope | `feature1`, `feature2`, or `all` backup/export scope. |
+| Minor unit | 1 BDT = 100 paisa. |
 
-## 10. Open Decisions (Resolve During Review → v1.0)
-Each item has a **proposed default** used throughout this draft. Change the default here and the related docs will follow.
+## 10. Decision Register
+All v1.0 decisions are resolved:
+- DR-01: Feature 1 is a standalone received-money ledger; Total Received only; no Net Balance impact.
+- DR-02: Feature 2 is the only source for Net Balance; Add Money is distinct from Feature 1 records.
+- DR-03: Loans affect Feature 2 Net Balance using loan entries; no duplicate cash transaction is created for a loan event.
+- DR-04: Daily estimates have Morning/Afternoon/Night slots; Daily Estimate is their sum.
+- DR-05: One estimate per local date and slot; same-day update only; previous dates are read-only.
+- DR-06: Actual expenses are separate from estimates and assigned to a time slot.
+- DR-07: Feature 1 and Feature 2 backups/restores are independent; all-features backup is also supported; daily planning belongs to Feature 2.
+- DR-08: Dropdowns support defaults plus custom options; historical option labels are preserved.
+- DR-09: Google Sign-In is needed only for cloud backup/restore.
+- DR-10: SQLite, BDT, React Native CLI, Android-first, JSON merge default, atomic imports, and loan repayment behavior are approved as specified in the technical docs.
 
-| ID | Question | Proposed default in v0.1 | Affects |
-| :--- | :--- | :--- | :--- |
-| **OD-01** | Do loans change Net Balance (e.g., lending ৳500 reduces cash)? | ✅ **Decided (2026-11-27): Yes — linked.** Lending/repaying-out reduces cash; borrowing/repayment-received increases cash. Derived from loan entries (no extra records). | 003 §5, 004, 005 |
-| **OD-02** | Firebase sign-in method? | ✅ **Decided (2026-11-27):** Google Sign-In (recoverable across devices). Required only for cloud backup/restore. | 002, 004, 006 |
-| **OD-03** | Local database? | ✅ **Decided (2026-11-27): SQLite** via a repository interface (swappable). | 002, 003 |
-| **OD-04** | Currency handling? | ✅ **Decided (2026-11-27):** Single currency, BDT (৳) symbol, 2 decimal places. | 003 |
-| **OD-05** | Categories: fixed or user-defined? | ✅ **Decided (2026-11-27):** Default suggestion list + user may type a custom value. | 003, 005 |
-| **OD-06** | RN CLI or Expo? | ✅ **Decided (2026-11-27): React Native CLI (bare)** — simplest for native Firebase/background tasks. | 006 |
-| **OD-07** | Platforms for v1.0? | ✅ **Decided (2026-11-27):** Android first; iOS after v1.0. | 006 |
-| **OD-08** | Include loan repayments in v1.0? | ✅ **Decided (2026-11-27): Yes** (FR-07). | 003, 004, 005 |
-| **OD-09** | App lock (PIN/biometric)? | ✅ **Decided (2026-11-27):** Deferred (post-v1.0). | 002 |
-| **OD-10** | Default import mode? | ✅ **Decided (2026-11-27):** `merge` (newer `updatedAt` wins). | 003, 004 |
-| **OD-11** | What if a lender forgives (writes off) the remaining loan balance? | ✅ **Decided (2026-11-27):** **Settle = fully repaid** (cash moves). A separate "write-off" (no cash movement) is deferred post-v1.0. | 003, 004, 005 |
-
-## 11. Document Map
+## 11. Documentation Map
 | Doc | Purpose |
-| :--- | :--- |
-| TM-DOC-001 | What & why (this document) |
-| TM-DOC-002 | System & UI architecture |
-| TM-DOC-003 | Data schema & balance rules |
-| TM-DOC-004 | Service & logic contracts |
+|---|---|
+| TM-DOC-001 | Product scope and requirements |
+| TM-DOC-002 | System/UI architecture |
+| TM-DOC-003 | Data schema, SQL, calculations and backup format |
+| TM-DOC-004 | Service contracts and acceptance tests |
 | TM-DOC-005 | User guide |
-| TM-DOC-006 | Development & operations runbook |
+| TM-DOC-006 | Development, testing and release runbook |
 
-## 12. Definition of "Ready for Development" (v1.0 Gate)
-- [x] All Open Decisions (OD-01…OD-11) are resolved and reflected in docs. *(All decided 2026-11-27.)*
-- [ ] Every FR/NFR is traceable to at least one contract in TM-DOC-004 and one test case.
-- [ ] All six docs and README/CHANGELOG are at v1.0 with status "Approved".
+## 12. Implementation Gate
+The product scope and v1.0 decisions are approved. Implementation may begin against this baseline. Each requirement must be covered by the contracts and acceptance tests in TM-DOC-004. Any discovered contradiction must be fixed in documentation before code is merged; do not silently reinterpret product rules.

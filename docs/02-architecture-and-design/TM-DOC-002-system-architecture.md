@@ -2,176 +2,168 @@
 
 ## Document Metadata
 | Attribute | Value |
-| :--- | :--- |
-| **Project** | Tmoney App |
-| **Doc ID** | TM-DOC-002 |
-| **Doc Title** | System & UI Architecture |
-| **Version** | 0.1 |
-| **Status** | Draft — pending owner review for v1.0 |
-| **Last Updated** | 2026-11-27 |
-| **Depends On** | TM-DOC-001 |
+|---|---|
+| Project | Tmoney App |
+| Doc ID | TM-DOC-002 |
+| Version | 1.0 |
+| Status | Approved for v1.0 implementation |
+| Last Updated | 2026-11-27 |
+| Depends On | TM-DOC-001 |
 
 ---
 
 ## 1. Architectural Overview
-Tmoney is a **local-first** client with an optional cloud backup, built with **React Native (TypeScript)** and **Firebase**.
+Tmoney is a local-first React Native application. SQLite is the source of truth. Firebase is an optional snapshot backup destination and is not a live synchronization engine.
+
+The product has two isolated feature domains:
+- **Feature 1 — Money Received:** received-source records and Total Received only.
+- **Feature 2 — Cash Flow:** Add Money, expenses, loans, Net Balance, and Daily Expense Planning & Analysis.
+
+Feature 1 data must never be read by the Feature 2 balance engine. Feature 2 daily estimates are planning data, not cash movements.
 
 ```text
-+-------------------------------------------------------------------+
-|                        Presentation Layer (UI)                    |
-|     Bottom Tabs: Home | Daily | Income | Loans | Backup           |
-|     Features: Quick Entry | Edit/Delete | Filter | See More       |
-+-------------------------------------------------------------------+
-                                  |
-                                  v
-+-------------------------------------------------------------------+
-|                   Application & Domain Layer                      |
-|   Validation | Filter Engine | Loan ID Matcher | Balance Engine   |
-|   (pure TypeScript functions + service facades)                   |
-+-------------------------------------------------------------------+
-                                  |
-                                  v
-+-------------------------------------------------------------------+
-|                Persistence, Sync & Backup Layer                   |
-|   Local Store <---> Sync & Backup Policy Engine <---> Firebase    |
-|      (Scope: Income/Expense/Loans/All | Mode | Wi-Fi/Any Net)     |
-|                  JSON File Export / Import                        |
-+-------------------------------------------------------------------+
+Presentation (React Native)
+  Home | Money Received | Cash Flow | Loans | Daily Plan | Backup
+                         |
+Application / Domain
+  ReceivedMoneyService   CashFlowService   LoanService
+  DailyEstimateService   DropdownOptionService   BalanceEngine
+                         |
+Persistence (SQLite)
+  received_money_records | cash_transactions | loans | loan_entries
+  daily_estimates | dropdown_options | backup_settings | migrations
+                         |
+Backup / Export
+  Feature 1 snapshot | Feature 2 snapshot | All-features snapshot
+  Firebase Storage + JSON import/export
 ```
 
 ## 2. Design Principles
-1. **Local-first:** the local database is the single source of truth. Firebase holds *backup snapshots* only.
-2. **Pure domain logic:** balance, filter, validation, and loan-matching are pure functions (no I/O) → easy to unit test.
-3. **Derived, not stored, totals:** Net Balance, Paona, Dena, and monthly totals are always computed from records, so edits/deletes can never leave stale totals.
-4. **Unidirectional data flow:** UI → service → repository → DB; UI re-renders from store selectors.
-5. **Injectable dependencies:** clock, ID generator, network checker, and Firebase client are injected (testability).
-6. **Fail safe:** a cloud/network failure never blocks or corrupts local data.
+1. Local-first: SQLite is authoritative; cloud backup is optional.
+2. Strict domain separation: Feature 1 Total Received and Feature 2 Net Balance are different calculations.
+3. Derived totals: totals are calculated from records, not manually maintained.
+4. Atomic mutation: each logical write is one SQLite transaction.
+5. Integer money: use integer minor units for calculations.
+6. Same-day estimate lock: prior-day estimates are read-only; `(date, slot)` is unique.
+7. Dropdown flexibility: suggestions and custom options share a normalized option service; historical labels remain stable.
+8. Fail safe: network failures do not affect local records.
 
-## 3. Layers & Responsibilities
-| Layer | Responsibility | Must NOT |
-| :--- | :--- | :--- |
-| **Presentation** | Screens, forms, lists, navigation, formatting for display | Contain business rules or SQL |
-| **Application/Domain** | Validation, filtering, loan matching, balance computation, service orchestration | Call React Native UI APIs |
-| **Persistence** | Repositories (SQLite), migrations, transactions | Know about screens |
-| **Sync & Backup** | Policy engine (scope/mode/network), Firebase upload/download, JSON import/export | Mutate domain data without validation |
+## 3. Layers and Responsibilities
+| Layer | Responsibility | Must not |
+|---|---|---|
+| Presentation | Screens, forms, dropdowns, lists, navigation, formatting | Contain SQL or authoritative calculations |
+| Application/Domain | Validation, services, balance/summary/estimate calculations, import orchestration | Depend on UI components |
+| Persistence | SQLite repositories, migrations, constraints, atomic transactions | Know screen details |
+| Backup | Feature-scope payloads, Firebase, JSON import/export, network policy | Bypass validation or partially apply imports |
 
 ## 4. Proposed Project Structure
 ```text
 src/
-  app/                  # App entry, providers, navigation container
-  navigation/           # Tab + stack navigators, route types
+  app/ navigation/
   screens/
-    home/  daily/  income/  loans/  backup/
-  components/           # Reusable UI (AmountInput, TransactionRow, FilterSheet, ...)
+    home/ moneyReceived/ cashFlow/ loans/ dailyPlan/ backup/
+  components/              # AmountInput, SearchableDropdown, ConfirmDialog, etc.
   domain/
-    types.ts            # Entities & enums (TM-DOC-003)
-    errors.ts           # Error classes (TM-DOC-004)
-    money.ts            # minor-unit helpers
-    validation/         # transaction.ts, loan.ts, backup.ts
-    balance.ts          # Balance Engine
-    filter.ts           # Filter Engine
-    loanMatcher.ts      # Loan ID Matcher
+    types.ts errors.ts money.ts date.ts
+    receivedMoney/ cashFlow/ loans/ dailyPlan/ dropdownOptions/
+    balance.ts validation/ filters/
   services/
-    transactionService.ts  loanService.ts  dashboardService.ts
-    backupService.ts       settingsService.ts
+    receivedMoneyService.ts cashFlowService.ts loanService.ts
+    dailyEstimateService.ts dropdownOptionService.ts dashboardService.ts backupService.ts
   data/
-    db.ts  migrations/  repositories/ (transactionRepo, loanRepo, settingsRepo)
-  sync/
-    policyEngine.ts  firebaseBackup.ts  scheduler.ts  network.ts
-  store/                # State store + selectors
-  utils/                # id.ts, clock.ts, date.ts, logger.ts
-__tests__/              # Mirrors src/ ; unit + integration tests
+    db.ts migrations/ repositories/
+  sync/ policyEngine.ts firebaseBackup.ts network.ts
+  store/                    # UI state and cached query results only
+  utils/                    # clock, id, logger
+__tests__/
 ```
 
-## 5. Navigation & Screens
-Bottom tabs: **Home | Daily | Income | Loans | Backup**
+## 5. Navigation and Screens
+Recommended bottom navigation:
+- **Home:** Total Received card (Feature 1), Net Balance/Paona/Dena cards (Feature 2), daily spending status, recent activity clearly separated by feature.
+- **Money Received:** add/edit/delete received entries, source dropdown, Total Received, filters.
+- **Cash Flow:** Add Money and Expense entries, category/type dropdowns, Feature 2 transaction history.
+- **Loans:** Lent/Borrowed, open/settled, detail, add more, repayment, settle.
+- **Daily Plan:** Morning/Afternoon/Night estimates, same-day update, actual expense comparison, daily trend and average.
+- **Backup:** Feature 1, Feature 2, or All; sync/network preferences; restore/export/import status.
 
-| Tab | Purpose | Key elements |
-| :--- | :--- | :--- |
-| **Home** | Dashboard | Net Balance, Paona, Dena, this-month income/expense, last 10 transactions, **See More** → full history (paginated, filterable) |
-| **Daily** | Day-by-day view | Date selector (default today), all transactions of the day, day totals, **Quick Entry** (income/expense) |
-| **Income** | Income-focused view | Income list (type pre-filtered), income totals, add income |
-| **Loans** | Loan management | Segmented *Lent / Borrowed*, open/settled toggle, loan cards (name, label, balance), add loan, loan detail (entries, **Add More (+)**, repay, settle) |
-| **Backup** | Backup & data tools | Scope, sync mode, network policy, **Back Up to Firebase**, **Restore**, last backup time/status, **Export**, **Import** |
-
-Shared UI: **Entry form** (create/edit), **Filter sheet**, **Confirm-delete dialog**, **Toast/snackbar** for results and errors.
+### 5.1 Home separation rule
+Total Received must be visually labelled as Feature 1 and must not be added to or described as part of Net Balance. Net Balance, Paona and Dena must be labelled Feature 2. Dashboard widgets must not combine the two totals into one “total money” figure.
 
 ## 6. Key Flows
+### 6.1 Record money received (Feature 1)
+1. User selects/adds a source from dropdown and enters amount/date.
+2. `createReceivedMoneyRecord` validates and writes to `received_money_records`.
+3. Total Received is recalculated from Feature 1 records only.
+4. BalanceEngine is not invoked and Net Balance does not change.
 
-### 6.1 Create Transaction
-1. User fills Quick Entry → UI validates inline.
-2. `createTransaction` validates → generates `id` → writes to DB (atomic) → returns record.
-3. Store refreshes → Dashboard/lists update → `on_change` rule evaluated (§8).
+### 6.2 Add money or expense (Feature 2)
+1. User selects cash movement type/category and enters amount/date/time.
+2. Expense requires a time slot (suggested from local time; user can change it).
+3. CashFlowService validates and writes one record atomically.
+4. Net Balance and daily actual expense summaries are recalculated.
 
-### 6.2 Edit an Old Entry
-1. User opens **See More**/**Daily**/**Income** → filters/scrolls to entry.
-2. `updateTransaction(id, updates)` finds by `id` (age irrelevant), validates, updates `updatedAt`, commits.
-3. Derived totals recompute from DB; entry re-sorts if `timestamp` changed.
+### 6.3 Loan event
+Loan create/add/repayment writes a `loan_entry`; balance and Net Balance are derived from loan entries. Do not create a second cash transaction for the same loan event.
 
-### 6.3 Add Money to Existing Loan
-1. Loans tab → open loan detail → **Add More (+)**.
-2. `addToExistingLoan(id, amount)` appends an entry and recomputes `amount` in **one DB transaction**.
-3. If the loan was `settled`, it is re-opened.
+### 6.4 Daily estimate create/update
+1. Determine device-local `localDate` and selected `timeSlot`.
+2. If the date is not today, reject create/update and show read-only state.
+3. Upsert by unique `(localDate, timeSlot)`; existing row is updated, not duplicated.
+4. Daily estimate is the sum of the three optional slot estimates.
+5. Compare actual expenses assigned to each slot and for the whole day.
 
-### 6.4 Create Loan for a Name That Already Exists
-1. User enters a name → `findLoanCandidates(name, direction)` returns open loans with a similar name.
-2. UI asks: **Add to existing** (pick one) or **Create separate person** (user may add a `personLabel`).
-3. The app **never merges automatically**.
-
-### 6.5 Firebase Backup
-1. Trigger: manual tap, `on_change` rule, or `daily` rule.
-2. Policy engine checks: signed in? network satisfies policy?
-3. Build `BackupPayload` for the chosen scope → upload to user-scoped Cloud Storage → set `lastBackupAt`.
-4. On failure: keep local data untouched; set `pending`/`failed` status and show retry.
+### 6.5 Backup
+User chooses Feature 1, Feature 2, or All. Build a validated snapshot for only that scope. Restore uses preview, validation, safety snapshot and one atomic database transaction. Feature 1 restore cannot change Feature 2 tables and vice versa.
 
 ## 7. State Management
-- A lightweight store (e.g., Zustand — proposed) holds UI state and cached query results.
-- DB is the truth; the store is a cache refreshed after each mutation.
-- Lists use **paginated queries** (page size 20) against SQLite, not in-memory full scans.
+A lightweight state library (Zustand is the proposed choice) may hold screen state and cached query results. SQLite remains authoritative. Cache invalidates/refreshes after successful mutations. Paginate lists (default 20 rows). Never store a second authoritative copy of balances or estimates in the UI store.
 
-## 8. Sync & Backup Policy Engine
+## 8. Backup and Network Policy
+Modes:
+- `manual`: only on user request.
+- `on_change`: debounce 30 seconds after an in-scope successful mutation.
+- `daily`: foreground check if last successful backup is older than 24 hours; background attempt is best effort only.
 
-| Mode | Trigger | Behavior |
-| :--- | :--- | :--- |
-| `manual` | User taps **Back Up** | Runs immediately if network policy allows. |
-| `on_change` | After any mutation within the configured scope | **Debounced (30 s)** to batch rapid edits; if blocked by policy/offline, marked `pending` and retried when connectivity changes or app returns to foreground. |
-| `daily` | App foreground when `lastBackupAt` > 24 h, plus best-effort background task | Background execution is **not guaranteed** (OS limits); foreground check guarantees eventual backup. |
+Network:
+- `wifi_only`: Wi-Fi/Ethernet only.
+- `any_network`: any connected network.
 
-**Network policy:** `wifi_only` allows Wi-Fi/Ethernet only; `any_network` allows any connected network. Cellular + `wifi_only` ⇒ `NetworkPolicyError` (user-visible, not a crash).
+Scopes: `feature1`, `feature2`, `all`. Feature 2 scope includes cash transactions, loans/loan entries, daily estimates, and option data required to render their selected labels. Feature 1 scope includes received-money records and their source option labels. `all` includes both. A feature restore must leave the other feature untouched.
 
-**Concurrency rule:** only one backup runs at a time; additional triggers coalesce into one follow-up run.
+Only one upload/restore runs at a time. Coalesce repeated backup triggers. Backup failure leaves local data unchanged and exposes pending/failed status with retry.
 
-## 9. Error Handling & UX
-| Error | Where handled | User sees |
-| :--- | :--- | :--- |
-| `ValidationError` | Forms | Inline field messages |
-| `NotFoundError` | Edit/delete flows | "This record no longer exists" + list refresh |
-| `NetworkPolicyError` | Backup | "Connect to Wi-Fi or change network setting" |
-| `AuthRequiredError` | Backup/restore | Sign-in prompt |
-| `SyncError` | Backup/restore | "Backup failed" + Retry |
-| `ImportError` | Import | Reason + nothing imported |
-| Unknown | Global handler | Generic message; details to logger |
+## 9. Error Handling
+| Error | UX |
+|---|---|
+| ValidationError | Inline field message; do not save |
+| NotFoundError | Explain record missing and refresh list |
+| EstimateLockedError | “Previous-day estimates cannot be edited.” |
+| DuplicateEstimateConflict | Resolve by updating the existing `(date, slot)` row; never silently insert another |
+| NetworkPolicyError | Explain required network |
+| AuthRequiredError | Sign-in prompt for cloud action only |
+| SyncError | Failure status + Retry; local data remains safe |
+| ImportError | Explain reason; no partial import |
 
-## 10. Security
-- Firebase Auth identifies the user; Storage path is `users/{uid}/...`; **Security Rules** allow access only to the owner (rules in TM-DOC-003 §9).
-- No API secrets in the repo; Firebase config files are git-ignored (TM-DOC-006).
-- Transport is TLS (Firebase default). Local DB lives in app-private storage.
-- Logs must not contain amounts, names, or notes.
-- App lock (PIN/biometric) is deferred (OD-09).
+## 10. Security and Privacy
+- Firebase Storage path is user-scoped: `users/{uid}/backups/{scope}.json`.
+- Security Rules must enforce owner-only access, allowed scope names, content type and size limit.
+- Local DB stays in app-private storage.
+- Do not log money amounts, names, notes, or backup contents.
+- Firebase configuration/secrets are not committed to source control.
+- App lock is post-v1.0.
 
-## 11. Performance Strategy
-- Indexes on `timestamp`, `(type, timestamp)`, `amount_minor` (TM-DOC-003 §8).
-- `FlatList` virtualization, stable `keyExtractor` (= `id`), memoized rows.
-- Dashboard totals via SQL aggregates (`SUM … GROUP BY`) rather than loading all rows.
-- Filtering executed in SQL where possible; text search uses `LIKE` on a small column set.
+## 11. Performance
+- Index transaction timestamps, types, categories, loan status/direction, estimate date/slot and dropdown option lookup fields.
+- Use SQL aggregates for totals and paginated queries for lists.
+- Use virtualized lists and stable IDs.
+- Filter/search should be measured against 10,000-record test data.
 
 ## 12. Testing Strategy
-| Level | Scope | Tooling (proposed) |
-| :--- | :--- | :--- |
-| Unit | money, validation, balance, filter, loanMatcher | Jest |
-| Integration | services + in-memory/real SQLite, migrations | Jest |
-| Component | forms, lists, filter sheet | React Native Testing Library |
-| Manual/E2E | Release checklist (TM-DOC-006 §9) | Device testing |
+- Unit: money conversion, Feature 1 sum isolation, Feature 2 balance, loan balance, daily estimate sum/status/trend, date lock, dropdown normalization.
+- Integration: repositories, unique constraints, migrations, feature-scoped restore, atomic import.
+- Component: forms, dropdown search/custom option, estimate slot editor, confirmation dialogs.
+- E2E/manual: offline use, same-day estimate update, midnight lock, feature-wise backup/restore.
 
-## 13. Proposed Dependencies (pin exact versions at project init)
-`react-native`, `typescript`, `@react-navigation/*`, SQLite library (e.g., `react-native-quick-sqlite` or `op-sqlite`), `@react-native-firebase/app|auth|storage`, `@react-native-google-signin/google-signin`, `@react-native-community/netinfo`, `react-native-get-random-values` + `uuid`, `react-native-document-picker` / `react-native-fs` (import/export), a background-task library (e.g., `react-native-background-fetch`), `zustand`, `jest`, `@testing-library/react-native`, `eslint`, `prettier`.
+## 13. Proposed Dependencies
+React Native CLI, TypeScript, React Navigation, SQLite library, Firebase App/Auth/Storage, Google Sign-In, NetInfo, UUID, document picker/filesystem, optional background-task library, Zustand, Jest, React Native Testing Library, ESLint and Prettier. Pin exact versions at project initialization and commit lockfile.

@@ -2,104 +2,109 @@
 
 ## Document Metadata
 | Attribute | Value |
-| :--- | :--- |
-| **Project** | Tmoney App |
-| **Doc ID** | TM-DOC-005 |
-| **Doc Title** | User Guide |
-| **Version** | 0.1 |
-| **Status** | Draft — pending owner review for v1.0 |
-| **Last Updated** | 2026-11-27 |
-| **Depends On** | TM-DOC-001, TM-DOC-004 |
+|---|---|
+| Project | Tmoney App |
+| Doc ID | TM-DOC-005 |
+| Version | 1.0 |
+| Status | Approved for v1.0 implementation |
+| Last Updated | 2026-11-27 |
 
 ---
 
 ## 1. Getting Started
-- Tmoney works **offline**. You do not need an account to record income, expenses, and loans.
-- Sign in (Google) only if you want **cloud backup / restore**.
-- Bottom tabs: **Home · Daily · Income · Loans · Backup**.
+Tmoney works offline. Sign in with Google only when using Firebase backup/restore. The app has two separate money features; their totals must not be confused.
 
-## 2. Adding Income or Expense
-1. Open **Daily** (or **Income**) and tap **Add**.
-2. Choose **Income** or **Expense**.
-3. Enter the **amount** (more than 0, up to 2 decimals) and **category/source**. Pick a suggestion or type your own — categories you used before appear in the suggestions.
-4. Optionally add **who** (counterparty), **reason**, and **note**.
-5. Date & time are filled automatically. Tap them to change — you can pick a **past date** to record something you forgot.
-6. Tap **Save**. Your balance updates immediately.
+## 2. Feature 1 — Money Received Tracking
+1. Open **Money Received** and tap **Add**.
+2. Choose a source from the dropdown (e.g., Salary, Business, Gift) or add a custom source.
+3. Enter amount and date/time; note is optional.
+4. Save. The **Total Received** card shows the sum of Feature 1 entries.
+5. Edit or delete an old entry when needed; deletion asks for confirmation.
 
-## 3. Understanding the Home Dashboard
+**Important:** Feature 1 only answers “Where did I receive money from, and how much in total?” It does not include expenses or loans and does not change Feature 2 Net Balance.
+
+## 3. Feature 2 — Cash Flow & Expense Management
+### 3.1 Add Money
+Open **Cash Flow** → **Add** → choose **Add Money**, enter amount/category/date and save. This increases Net Balance.
+
+### 3.2 Expense
+Choose **Expense**, select an expense category, enter amount and date/time, and select Morning/Afternoon/Night. This decreases Net Balance and is included in Daily Actual Expense.
+
+### 3.3 Feature separation example
+If you record Salary ৳10,000 in Feature 1, Total Received increases by ৳10,000 but Net Balance does not change. If you also want to add ৳10,000 to your cash ledger, you must separately record Add Money in Feature 2. The app does not copy one record into the other automatically. Avoid entering the same event twice in Feature 2.
+
+## 4. Understanding Feature 2 Dashboard
 | Item | Meaning |
-| :--- | :--- |
-| **Net Balance** | Your cash in hand = income − expenses, adjusted for loans (money you lend reduces it; money you borrow increases it). Can be negative. |
-| **Paona** | Money you have **lent** and not yet received back. |
-| **Dena** | Money you have **borrowed** and not yet paid back. |
-| **This month** | Income and expense totals for the current calendar month. |
-| **Recent** | Your latest 10 entries. Tap **See More** for the full history. |
+|---|---|
+| Net Balance | Add Money − Expenses, adjusted by loan cash movements |
+| Paona | Outstanding money lent to others |
+| Dena | Outstanding money borrowed from others |
+| Monthly Add Money | Feature 2 Add Money records in current local month |
+| Monthly Expense | Feature 2 Expense records in current local month |
+| Total Received | Separate Feature 1 sum; never added to Net Balance |
 
-> Loans **do** change Net Balance: lending ৳5,000 lowers it by ৳5,000, and when the person pays back it goes up again. Monthly income/expense totals show only your income and expense entries, not loans.
+## 5. Daily Expense Planning & Analysis
+1. Open **Daily Plan**.
+2. Set an estimate for Morning, Afternoon and/or Night.
+3. If you change your mind later on the same day, edit the same slot. The app updates the existing estimate; it does not create a duplicate.
+4. Set estimates to zero if you intentionally want a zero limit for a slot. An unset slot is shown as “No estimate”.
+5. Record actual expenses in Feature 2 and assign a time slot.
+6. Review each slot and the whole-day comparison.
 
-## 4. Editing or Deleting Old Entries
-1. Open **Home** (tap **See More** for full history), **Daily**, or **Income**.
-2. Filter or scroll to the entry you want to fix — even if many newer entries were added afterward.
-3. Open the entry and select **Edit**. Update the details or date/time, then **Save**. Your balance and summaries update automatically.
-4. To remove an entry, open it and tap **Delete**, then confirm. This cannot be undone (unless you restore a backup).
+Status meanings:
+- **Under Estimate:** actual expense is less than estimate.
+- **On Estimate:** actual equals estimate.
+- **Over Estimate:** actual is greater than estimate.
+- **No Estimate:** no estimate was set, so no comparison is claimed.
 
-## 5. Filtering by Date, Category, or Amount
-1. Open the **filter panel** on your transaction list.
-2. Choose a **date range**, **entry type/category**, or **amount** — for example, exactly `10000`, a **minimum**, a **maximum**, or a **range**.
-3. You can also type a word to search names, reasons, and notes.
-4. Tap **Apply** to view only matching entries. Tap **Clear** to see everything again.
+Daily Estimate = sum of the estimates set for Morning + Afternoon + Night. It is a plan, not money; changing it never changes Net Balance. The app also shows day-over-day actual spending direction and average over the selected range.
 
-> Tip: use **either** an exact amount **or** min/max — not both together.
+**Lock rule:** estimates can be created/updated only on their own current local calendar day. At local midnight, yesterday's estimate becomes read-only. Historical actual expense records can still be corrected under normal edit rules. The rule uses the device clock; changing device time may affect local-day interpretation, and the app warns when it detects a material clock/time-zone change.
 
-## 6. Managing Loans
-### 6.1 Unique IDs
-- Each loan entry has a **Unique ID**.
-- If two different people have the same name, they are stored as separate records with separate IDs. Add a **label** (e.g., phone number or "college friend") to tell them apart.
+## 6. Dropdowns and Custom Options
+- Use dropdowns for source, cash/expense category, and time slot.
+- Search the dropdown when many options exist.
+- Choose **Add custom** to create a reusable option.
+- Existing option labels used by old records are preserved. Archiving an option hides it from new-entry suggestions but does not rewrite history.
+- Notes and reasons remain free-text fields.
 
-### 6.2 Create a Loan
-1. Go to **Loans** → **Add Loan**.
-2. Choose **Lent** (you gave money) or **Borrowed** (you took money).
-3. Enter name, amount, optional label/note, and date.
-4. If someone with the same name already has an open loan, the app asks: **Add to existing** or **Create separate person**. Pick carefully — the app never merges people on its own.
+## 7. Loans
+- Choose Lent (you gave money) or Borrowed (you received a loan).
+- Each loan has a unique ID. Same-name people are not automatically merged.
+- Add More must target the exact selected loan.
+- Record repayments; repayment above outstanding balance is rejected.
+- Balance zero marks the loan Settled. Settle records the remaining amount as fully repaid.
+- Deleting a loan or entry reverses its cash effect; read the confirmation carefully.
 
-### 6.3 Add More to an Existing Loan
-Open that person's loan (check the name, label, and ID) and tap **Add More (+)**. The new amount is added to the same loan and recorded in its history.
+## 8. Backup, Restore and JSON
+### 8.1 Backup scopes
+- **Feature 1:** received-money records and source options only.
+- **Feature 2:** Add Money, expenses, loans/entries, daily estimates and related options.
+- **All:** both features.
 
-### 6.4 Repayments and Settling
-- Tap **Record Repayment** to reduce the balance. You cannot repay more than the balance.
-- When the balance reaches 0, the loan is marked **Settled**. Use **Settle** to close the remaining balance in one step — it counts as the full remaining amount being paid/received, so Net Balance changes accordingly.
-- Deleting a loan (or one of its entries) also reverses its effect on Net Balance.
-- If you add more money to a settled loan, it becomes **Open** again.
+Feature-wise restore is isolated: restoring Feature 1 does not change Feature 2; restoring Feature 2 does not change Feature 1.
 
-## 7. Backing Up & Exporting/Importing Data
-### 7.1 Cloud backup (Firebase)
-1. Go to the **Backup** tab and sign in.
-2. Choose what to back up: **All Data**, **Income**, **Expense**, or **Loans**.
-3. Choose how and when to sync:
-   - **Mode:** `Manual`, `On Change`, or `Daily`.
-   - **Network:** `Wi-Fi Only` or `Any Internet`.
-4. Tap **Back Up to Firebase** for secure cloud backup.
+### 8.2 Backup modes
+| Mode | Behavior |
+|---|---|
+| Manual | Runs when you tap Back Up |
+| On Change | Debounced backup about 30 seconds after an in-scope change |
+| Daily | Foreground check when last successful backup is at least 24 hours old; background is best effort |
 
-What the modes mean:
-| Mode | When it backs up |
-| :--- | :--- |
-| **Manual** | Only when you tap the button. |
-| **On Change** | About 30 seconds after you change data (rapid edits are combined). |
-| **Daily** | At most once a day, when you open the app (and in the background when the phone allows). |
+Network policy is Wi-Fi Only or Any Internet. Cloud backup requires sign-in. Failed backup does not affect local records.
 
-### 7.2 Restore
-Backup tab → **Restore** → choose the scope → choose **Merge** (keep newer records, add missing ones — recommended) or **Replace** (replace that scope's data with the backup).
+### 8.3 Restore and import
+Choose scope, preview the data, then choose Merge (default) or Replace. Replace affects only the selected scope and creates a safety snapshot first. If any record is invalid, the whole import is rejected. Repeated restore/merge must not duplicate records or daily estimate slots.
 
-### 7.3 Export / Import (JSON file)
-- **Export:** choose scope → **Export** → save or share the `.json` file.
-- **Import:** **Import** → pick a file → review the preview → choose **Merge** or **Replace**. If the file has any invalid record, **nothing** is imported.
+JSON export works offline. Store exported files somewhere safe.
 
-## 8. FAQ & Troubleshooting
-| Problem | What to do |
-| :--- | :--- |
-| "Connect to Wi-Fi" message when backing up | Your setting is *Wi-Fi Only*. Connect to Wi-Fi or change to *Any Internet*. |
-| Backup says failed | Check internet and sign-in, then **Retry**. Your local data is safe. |
-| Balance looks wrong | Check entries with a future or very old date; filter by month to verify. |
-| Two people with the same name are mixed up | They are separate records — use the label to distinguish; open by ID/details before adding money. |
-| Moved to a new phone | Sign in → **Restore** from Firebase, or **Import** your JSON file. |
-| Import rejected | The file is not a valid Tmoney export or was edited incorrectly. Use a file exported from Tmoney. |
+## 9. Troubleshooting
+| Problem | Action |
+|---|---|
+| Total Received changed but Net Balance did not | Expected: Feature 1 is independent |
+| Net Balance did not change after recording money received | Record Add Money separately in Feature 2 only if that is intended |
+| Yesterday's estimate cannot be edited | Expected: same-day-only estimate rule |
+| Estimate appears twice | Report as a defect; unique `(date,slot)` constraint should prevent it |
+| No comparison shown | That date/slot may have no estimate |
+| Backup requires sign-in | Google Sign-In is required for cloud backup/restore |
+| Feature restore changed the other feature | Critical defect; feature-scope isolation must be enforced |

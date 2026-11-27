@@ -1,97 +1,36 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Tmoney App
 
-# Getting Started
+Tmoney is an offline-first personal money tracking app built with React Native (TypeScript) and SQLite, with optional Firebase snapshot backup.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+**Documentation baseline: v1.0 — Approved for implementation.** See `CHANGELOG.md` for the baseline changes.
 
-## Step 1: Start Metro
+## Two Separate Features
+- **Feature 1 — Money Received Tracking:** records source, amount and date; displays Total Received. It never changes Net Balance.
+- **Feature 2 — Cash Flow & Expense Management:** Add Money, expenses, loans and repayments. Net Balance is calculated only from this feature.
+- **Daily Expense Planning & Analysis (Feature 2 sub-feature):** Morning/Afternoon/Night estimates, same-day updates without duplicates, actual expense comparison, and spending trends.
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+Dropdowns are provided for reusable source/category/time-slot selections, with custom options where applicable.
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+## Documentation Index
+| Doc | Path | Purpose |
+|---|---|---|
+| TM-DOC-001 | `docs/01-project-foundation/TM-DOC-001-project-foundation.md` | Approved scope, requirements and business rules |
+| TM-DOC-002 | `docs/02-architecture-and-design/TM-DOC-002-system-architecture.md` | Architecture, screens, layers and flows |
+| TM-DOC-003 | `docs/02-architecture-and-design/TM-DOC-003-data-schema.md` | Types, validation, calculations, SQLite and backup schema |
+| TM-DOC-004 | `docs/03-api-and-logic-contracts/TM-DOC-004-service-contracts.md` | Service contracts, acceptance tests and traceability |
+| TM-DOC-005 | `docs/04-user-and-operations/TM-DOC-005-user-guide.md` | User workflows and feature rules |
+| TM-DOC-006 | `docs/04-user-and-operations/TM-DOC-006-runbook.md` | Development, testing, release and known limitations |
+| — | `CHANGELOG.md` | Version history |
 
-```sh
-# Using npm
-npm start
+**Suggested reading order:** 001 → 003 → 004 → 002 → 006 → 005.
 
-# OR using Yarn
-yarn start
-```
+## Approved Technical Baseline
+- React Native CLI (bare), TypeScript strict mode.
+- SQLite local-first storage.
+- Firebase Auth (Google Sign-In) and Cloud Storage for optional backup.
+- BDT only; amounts stored in integer paisa.
+- Android first; iOS after v1.0.
+- Backup scopes: `feature1`, `feature2`, `all`.
 
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+## Start Implementation
+Begin with TM-DOC-006 Phase 0. Pin package versions, establish migrations and CI, then implement the domain types and services in the documented order. Do not treat the documentation approval as evidence that code/tests have already been implemented; the acceptance tests are implementation requirements.
