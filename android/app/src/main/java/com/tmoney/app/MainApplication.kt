@@ -1,4 +1,4 @@
-package com.tmoney
+package com.tmoney.app
 
 import android.app.Application
 import com.facebook.react.PackageList

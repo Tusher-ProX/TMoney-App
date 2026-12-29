@@ -73,3 +73,37 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Tmoney secrets: never commit
+android/app/google-services.json
+*.jks
+*.keystore
+!android/app/debug.keystore
+.env
+
+
+
+# Android generated build files
+android/app/build/
+android/build/
+
+# iOS generated files
+ios/build/
+ios/DerivedData/
+
+# Environment files
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# TypeScript
+*.tsbuildinfo
+
+# Temporary files
+*.tmp
+*.temp
+
+# Editor files
+.vscode/

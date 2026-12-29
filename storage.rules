@@ -1,0 +1,14 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /users/{uid}/backups/{file} {
+      function isOwner() { return request.auth != null && request.auth.uid == uid; }
+      function validFile() { return file.matches('(feature1|feature2|all)\\.json'); }
+      allow read: if isOwner() && validFile();
+      allow create, update: if isOwner() && validFile()
+        && request.resource.size < 20 * 1024 * 1024
+        && request.resource.contentType == 'application/json';
+      allow delete: if isOwner() && validFile();
+    }
+  }
+}
