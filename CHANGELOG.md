@@ -18,3 +18,9 @@ All notable documentation baseline changes are recorded here.
 ### Notes
 - This is a documentation/product baseline release. It does not claim that the application implementation or acceptance tests have already been completed.
 - Any change to approved behavior must update requirements, schema, contracts, tests and changelog together.
+
+## Android App Release
+- Initial Android APK release.
+- Release version: 1.0.0
+- Package: com.tmoney.app
+- Signed release build published through GitHub Actions.
