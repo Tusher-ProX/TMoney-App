@@ -64,10 +64,52 @@ jobs:
           export TMONEY_VERSION_CODE="$GITHUB_RUN_NUMBER"
           bash ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
 
+      - name: Verify the APK and prepare release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          field() { "$tools/aapt" dump badging "$1" | sed -n "s/^package:.* $2='\([^']*\)'.*/\1/p"; }
+          signer() { "$tools/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'; }
+
+          code=$(field "$apk" versionCode)
+          cert=$(signer "$apk")
+          test -n "$cert"
+
+          # An update must be signed with the same key and have a higher versionCode than the last release.
+          previous=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
+          if [ -n "$previous" ]; then
+            gh release download "$previous" --pattern 'Tmoney-v*.apk' --dir "$RUNNER_TEMP/previous"
+            old=$(ls "$RUNNER_TEMP"/previous/*.apk)
+            if [ "$(signer "$old")" != "$cert" ]; then
+              echo "::error::Signing key differs from $previous. Installed apps could not update."
+              exit 1
+            fi
+            if [ "$code" -le "$(field "$old" versionCode)" ]; then
+              echo "::error::versionCode $code is not higher than in $previous."
+              exit 1
+            fi
+          fi
+
+          node scripts/release-assets.js "$apk" "$(field "$apk" name)" "$(field "$apk" versionName)" "$code" dist
+          (cd dist && sha256sum --check "Tmoney-$GITHUB_REF_NAME.apk.sha256")
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk "Tmoney-$GITHUB_REF_NAME.apk"
-          sha256sum "Tmoney-$GITHUB_REF_NAME.apk" > "Tmoney-$GITHUB_REF_NAME.apk.sha256"
-          gh release create "$GITHUB_REF_NAME" Tmoney-*.apk Tmoney-*.sha256 --title "Tmoney $GITHUB_REF_NAME" --generate-notes
+          set -euo pipefail
+          # Upload as a draft first, so users never see a half-published release.
+          if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then
+            gh release delete "$GITHUB_REF_NAME" --yes
+          fi
+          apk="Tmoney-$GITHUB_REF_NAME.apk"
+          gh release create "$GITHUB_REF_NAME" "dist/$apk" "dist/$apk.sha256" dist/tmoney-update.json \
+            --draft --verify-tag --title "Tmoney $GITHUB_REF_NAME" --notes-file dist/notes.md
+          assets() { gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | sort; }
+          expected=$(printf '%s\n' "$apk" "$apk.sha256" tmoney-update.json | sort)
+          test "$(assets)" = "$expected"
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+          test "$(assets)" = "$expected"

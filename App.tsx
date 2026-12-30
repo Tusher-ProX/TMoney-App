@@ -27,6 +27,12 @@ import { LoansScreen } from './src/screens/LoansScreen';
 import { MoneyReceivedScreen } from './src/screens/MoneyReceivedScreen';
 import { checkClock } from './src/services/clockGuard';
 import { useStore } from './src/store/useApp';
+import { updater, useUpdate } from './src/store/appUpdateStore';
+import {
+  MandatoryUpdateScreen,
+  SettingsSheet,
+  UpdateDialog,
+} from './src/screens/appUpdate/UpdateScreens';
 import { watchUser } from './src/sync/firebaseBackup';
 
 const TABS = [
@@ -93,6 +99,20 @@ function Shell() {
 export default function App() {
   const [app, setApp] = useState<Awaited<ReturnType<typeof bootstrap>>>();
   const [failure, setFailure] = useState('');
+  const { mandatory } = useUpdate();
+
+  // Independent of the database, so a fixing update can still be installed if opening it fails.
+  useEffect(() => {
+    const check = () => {
+      updater.onForeground().catch(() => undefined);
+    };
+    check();
+    const state = AppState.addEventListener(
+      'change',
+      s => s === 'active' && check(),
+    );
+    return () => state.remove();
+  }, []);
 
   useEffect(() => {
     bootstrap()
@@ -145,21 +165,29 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
-      {app ? (
-        <AppContext.Provider value={app}>
-          <Shell />
-        </AppContext.Provider>
+      {mandatory ? (
+        <MandatoryUpdateScreen />
       ) : (
-        <View style={styles.center}>
-          {failure ? (
-            <Text style={styles.failure}>
-              Tmoney could not open your data. Nothing was deleted.{'\n\n'}
-              {failure}
-            </Text>
+        <>
+          {app ? (
+            <AppContext.Provider value={app}>
+              <Shell />
+            </AppContext.Provider>
           ) : (
-            <ActivityIndicator size="large" color={colors.primary} />
+            <View style={styles.center}>
+              {failure ? (
+                <Text style={styles.failure}>
+                  Tmoney could not open your data. Nothing was deleted.{'\n\n'}
+                  {failure}
+                </Text>
+              ) : (
+                <ActivityIndicator size="large" color={colors.primary} />
+              )}
+            </View>
           )}
-        </View>
+          <SettingsSheet />
+          <UpdateDialog />
+        </>
       )}
     </SafeAreaProvider>
   );

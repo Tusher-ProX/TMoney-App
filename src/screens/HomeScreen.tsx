@@ -2,13 +2,15 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import type { TabKey } from '../../App';
 import { useApp } from '../app/AppContext';
-import { Card, Page, Row, styles } from '../components/ui';
+import { Button, Card, Page, Row, styles } from '../components/ui';
+import { useSettingsSheet } from '../store/appUpdateStore';
 import { STATUS_LABEL } from './labels';
 import { formatMoney } from '../domain/money';
 import { useQuery } from '../store/useApp';
 
 export function HomeScreen({ go }: { go: (tab: TabKey) => void }) {
   const { services } = useApp();
+  const openSettings = useSettingsSheet(s => s.setOpen);
   const data = useQuery(async () => {
     const summary = await services.dashboard();
     return {
@@ -22,7 +24,14 @@ export function HomeScreen({ go }: { go: (tab: TabKey) => void }) {
   const { summary: s, plan } = data;
   return (
     <Page>
-      <Text style={styles.title}>Tmoney</Text>
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>Tmoney</Text>
+        <Button
+          kind="secondary"
+          label="⚙ Settings"
+          onPress={() => openSettings(true)}
+        />
+      </View>
 
       <Text style={styles.cardTitle}>FEATURE 1 · MONEY RECEIVED</Text>
       <Card title="Total Received" onPress={() => go('received')}>

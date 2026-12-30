@@ -2,6 +2,11 @@
 
 All notable documentation baseline changes are recorded here.
 
+## [1.1.0] — 2026-12-30
+### Added
+- Android in-app updater (TM-UPD-001 to TM-UPD-006): update check, optional and mandatory updates, verified download and installation.
+- Release assets `.apk.sha256` and `tmoney-update.json`.
+
 ## [1.0.0] — 2026-11-27
 ### Approved product baseline
 - Split the product into Feature 1 Money Received Tracking and Feature 2 Cash Flow & Expense Management.

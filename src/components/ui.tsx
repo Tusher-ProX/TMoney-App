@@ -523,6 +523,11 @@ export const styles = StyleSheet.create({
   rowTitle: { color: colors.text, fontWeight: '600', fontSize: 15 },
   empty: { textAlign: 'center', padding: 24 },
   header: { gap: 10 },
+  titleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   centerText: { textAlign: 'center' },
   bar: { height: 5, backgroundColor: colors.primary, borderRadius: 3 },
   stack: { gap: 8 },
