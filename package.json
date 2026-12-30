@@ -14,7 +14,7 @@
     "firebase:config": "node scripts/firebase-config.js"
   },
   "dependencies": {
-    "@dr.pogodin/react-native-fs": "2.42.0",
+    "@dr.pogodin/react-native-fs": "2.40.4",
     "@op-engineering/op-sqlite": "19.1.1",
     "@react-native-community/netinfo": "12.1.5",
     "@react-native-documents/picker": "12.1.0",
